@@ -70,6 +70,7 @@ namespace Cavern.Utilities {
                     oddRef = (Vector2*)pOdd;
                 float* cosCache = pCosCache,
                     sinCache = pSinCache;
+                Vector<int> evenOffsets = Vector.Equals(FFTCache.evenMask, Vector<float>.One);
 
                 // SIMD pass
                 while (result <= endSimd) {
@@ -77,13 +78,16 @@ namespace Cavern.Utilities {
                         oddVec = new Vector<float>(new Span<float>((float*)oddRef, Vector<float>.Count)),
                         oddLeft = new Vector<float>(new Span<float>((float*)oddRef + 1, Vector<float>.Count));
 
-                    Vector<float> newOdd =
+                    // The first value of oddRight and the last value of oddLeft come from outside this block, and at
+                    // the edges, from outside the array. They are never part of the result, but they have to be dropped
+                    // by selection: multiplying with a mask of zeros turns a stray NaN or infinity into NaN.
+                    Vector<float> newOdd = Vector.ConditionalSelect(evenOffsets,
                     // At even offsets: real * cos - imag * sin
-                        (oddVec * new Vector<float>(new Span<float>(cosCache, Vector<float>.Count)) -
-                        oddLeft * new Vector<float>(new Span<float>(sinCache, Vector<float>.Count))) * FFTCache.evenMask
+                        oddVec * new Vector<float>(new Span<float>(cosCache, Vector<float>.Count)) -
+                        oddLeft * new Vector<float>(new Span<float>(sinCache, Vector<float>.Count)),
                     // At odd offsets: real * sin + imag * cos
-                        + (oddRight * new Vector<float>(new Span<float>(sinCache, Vector<float>.Count)) +
-                        oddVec * new Vector<float>(new Span<float>(cosCache, Vector<float>.Count))) * FFTCache.oddMask;
+                        oddRight * new Vector<float>(new Span<float>(sinCache, Vector<float>.Count)) +
+                        oddVec * new Vector<float>(new Span<float>(cosCache, Vector<float>.Count)));
 
                     Vector<float> evenSource = new Vector<float>(new Span<float>((float*)evenRef, Vector<float>.Count));
                     *(Vector<float>*)result = evenSource + newOdd;
