@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 
 using Cavern.Channels;
@@ -96,7 +97,12 @@ namespace Cavern.Format.Decoders {
                         }
                         break;
                     case RIFFWaveConsts.axmlSync:
-                        ADM = new AudioDefinitionModel(reader, headerSize, true);
+                        try {
+                            ADM = new AudioDefinitionModel(reader, headerSize, true);
+                        } catch (Exception e) when (e is UnsupportedFeatureException || e is CorruptionException) {
+                            // Metadata that can't be interpreted here (polar coordinates, scene-based content) must not make
+                            // the samples unreadable: the chunk was consumed whole, the file is handled as plain channels.
+                        }
                         break;
                     case RIFFWaveConsts.chnaSync:
                         chna = new ChannelAssignment(reader);

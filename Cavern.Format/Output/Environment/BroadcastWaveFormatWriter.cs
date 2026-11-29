@@ -230,6 +230,8 @@ namespace Cavern.Format.Environment {
             }
 
             contents.RemoveAll(content => content.Objects.Count == 0);
+            // The programme must not keep referring to a content that was just left out, readers reject dangling references
+            programs[0].Contents.RemoveAll(id => !contents.Exists(content => content.ID == id));
 
             return new AudioDefinitionModel(programs, contents, objects, packFormats, channelFormats,
                 tracks, trackFormats, streamFormats) {
